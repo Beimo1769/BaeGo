@@ -30,13 +30,15 @@ from recommendation_policy import (
     sequence_label, mode_selection_error, date_flow_valid, score_mode_order,
 )
 
-app = FastAPI()
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
