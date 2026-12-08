@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 import httpx
-from fastapi import FastAPI
+
 try:
     from google import genai
     from google.genai import types
@@ -1490,7 +1490,7 @@ import httpx
 from google import genai
 from google.genai import types
 
-app = FastAPI()
+
 
 # ★ 如果要啟用 Gemini AI，請把這裡換成你在 Google AI Studio 申請的 API Key
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "AQ.Ab8RN6JfkVpKnPU0vIxAFYPG26RAiDGAMbA9TG_mo3VKZiKd-A")
