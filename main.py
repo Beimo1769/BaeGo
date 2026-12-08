@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+HEAD
 import asyncio
 import json
 import math
@@ -1474,7 +1474,7 @@ async def create_plan(req: PlanRequest):
         "theme": theme,
         "warning": "；".join(warnings) if warnings else None,
     }
-=======
+
 from datetime import datetime, timedelta
 import json
 import math
@@ -1858,4 +1858,4 @@ async def create_plan(req: PlanRequest):
         "reason": reason,
         "stops": stops,
     }
->>>>>>> 6b57244a0de2efe647bd82de2af6297574cd9f42
+
