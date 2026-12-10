@@ -1718,36 +1718,7 @@ def read_root():
     return {"message": "BaeGo API 啟動成功！"}
 
 
-@app.get("/weather")
-async def get_weather(location: str = "台北"):
-    lat, lon = get_taipei_coords(location)
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        weather_res = await client.get(
-            "https://api.open-meteo.com/v1/forecast",
-            params={
-                "latitude": lat,
-                "longitude": lon,
-                "current": "temperature_2m,weather_code",
-                "hourly": "precipitation_probability",
-                "timezone": "Asia/Taipei",
-                "forecast_days": 1,
-            },
-        )
-        w_data = weather_res.json()
 
-    temp = round(w_data["current"]["temperature_2m"])
-    code = w_data["current"]["weather_code"]
-    rain_prob = w_data["hourly"]["precipitation_probability"][datetime.now().hour]
-    condition = "sunny" if code <= 1 else ("cloudy" if code <= 48 else "rainy")
-
-    return {
-        "location": location,
-        "latitude": lat,
-        "longitude": lon,
-        "temperature": temp,
-        "rain_prob": rain_prob,
-        "condition": condition,
-    }
 
 
 @app.post("/plan")
