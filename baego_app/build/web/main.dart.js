@@ -52854,7 +52854,7 @@ m.U(new A.aIh(m,h,i,l))
 n=[1]
 s=5
 break
-case 8:a2=A.fi("http://127.0.0.1:8000/transport/routes",0,null)
+case 8:a2=A.fi("https://baego.onrender.com/transport/routes",0,null)
 a3=t.z
 g=A.q(t.N,a3)
 J.cP(g,"origin_lat",A.l(m.a.d))
@@ -53095,7 +53095,7 @@ a7s(a,b){var s=0,r=A.Q(t.a),q,p,o,n,m,l
 var $async$$2=A.R(function(c,d){if(c===1)return A.N(d,r)
 for(;;)switch(s){case 0:p=t.N
 o=t.z
-n=A.fi("http://127.0.0.1:8000/transport/youbike-nearby",0,null).G1(A.aw(["lat",A.l(a),"lon",A.l(b),"radius_km","1.5","limit","5"],p,o))
+n=A.fi("https://baego.onrender.com/transport/youbike-nearby",0,null).G1(A.aw(["lat",A.l(a),"lon",A.l(b),"radius_km","1.5","limit","5"],p,o))
 s=3
 return A.I(A.aP0(n).oQ(B.Ot),$async$$2)
 case 3:m=d
