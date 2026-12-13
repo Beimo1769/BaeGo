@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -11,6 +11,8 @@ typedef JsonList = List<JsonMap>;
 /// BaeGo transit alternatives, backed by actual TDX MaaS responses.
 /// No made-up boarding stops or walking durations are displayed.
 class TransportPage extends StatefulWidget {
+  static String get kTransportApiBase => 'https://baego-6767.onrender.com';
+
   const TransportPage({
     super.key,
     required this.originName,
@@ -72,7 +74,7 @@ class _TransportPageState extends State<TransportPage> {
     super.dispose();
   }
 
- static String get baseUrl => 'https://baego-6767.onrender.com';
+ 
 
 
   Future<void> _openGoogleMaps() async {
@@ -120,7 +122,7 @@ class _TransportPageState extends State<TransportPage> {
     try {
       if (modeToQuery == 'bike') {
         Future<JsonMap> getBike(double lat, double lon) async {
-          final uri = Uri.parse('$_baseUrl/transport/youbike-nearby').replace(
+          final uri = Uri.parse('$kTransportApiBase/transport/youbike-nearby').replace(
             queryParameters: {
               'lat': '$lat',
               'lon': '$lon',
@@ -156,7 +158,7 @@ class _TransportPageState extends State<TransportPage> {
         });
         return;
       }
-      final uri = Uri.parse('$_baseUrl/transport/routes').replace(
+      final uri = Uri.parse('$kTransportApiBase/transport/routes').replace(
         queryParameters: {
           'origin_lat': '${widget.originLat}',
           'origin_lon': '${widget.originLon}',
