@@ -72,12 +72,8 @@ class _TransportPageState extends State<TransportPage> {
     super.dispose();
   }
 
-  String get _baseUrl {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000';
-    }
-    return 'https://??????.onrender.com';
-  }
+ static String get baseUrl => 'https://baego-6767.onrender.com';
+
 
   Future<void> _openGoogleMaps() async {
     // Google Maps website does the actual routing, not BaeGo.
