@@ -1,4 +1,6 @@
-﻿import 'dart:convert';
+﻿const String kTransportApiBase = 'https://baego-6767.onrender.com';
+
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -11,7 +13,6 @@ typedef JsonList = List<JsonMap>;
 /// BaeGo transit alternatives, backed by actual TDX MaaS responses.
 /// No made-up boarding stops or walking durations are displayed.
 class TransportPage extends StatefulWidget {
-  static String get kTransportApiBase => 'https://baego-6767.onrender.com';
 
   const TransportPage({
     super.key,
