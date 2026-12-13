@@ -1,0 +1,13 @@
+﻿.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.bak
+BGMOPEN1.csv
+baego_app/.dart_tool/
+baego_app/build/
