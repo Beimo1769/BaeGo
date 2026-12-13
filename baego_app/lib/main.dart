@@ -13,7 +13,7 @@ import 'history_page.dart';
 // 實體手機須使用同網路電腦 IP，並設定後端可被區網連線。
 String get kApiBase => !kIsWeb && defaultTargetPlatform == TargetPlatform.android
     ? 'http://10.0.2.2:8000'
-    : 'http://127.0.0.1:8000';
+    : 'https://??????.onrender.com';
 
 void main() {
   runApp(const BaeGoApp());
