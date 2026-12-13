@@ -13,6 +13,7 @@ const _pale = Color(0xFFF4F2FA);
 const String kApiBase = 'https://baego-1.onrender.com';
 
 
+
 String resolveImageUrl(String rawUrl) {
   final trimmed = rawUrl.trim();
   if (trimmed.startsWith('https://commons.wikimedia.org/') ||
