@@ -10,7 +10,8 @@ import 'main.dart' show PlanningPage;
 const _ink = Color(0xFF24304D);
 const _purple = Color(0xFF7867C7);
 const _pale = Color(0xFFF4F2FA);
-const String kApiBase = 'https://baego-1.onrender.com';
+const String kApiBase = 'https://baego-6767.onrender.com';
+
 
 
 

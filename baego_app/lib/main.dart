@@ -11,9 +11,8 @@ import 'google_links.dart';
 import 'history_page.dart';
 // Windows / Chrome 連本機；Android 官方模擬器使用 10.0.2.2。
 // 實體手機須使用同網路電腦 IP，並設定後端可被區網連線。
-String get kApiBase => !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-    ? 'http://10.0.2.2:8000'
-    : 'https://baego-1.onrender.com';
+const String kApiBase = 'https://baego-6767.onrender.com';
+
 
 
 void main() {
