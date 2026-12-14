@@ -62,9 +62,13 @@ from fastapi.responses import Response
 
 @app.get("/image-proxy")
 async def image_proxy(url: str = Query(..., min_length=1)):
-    if not url.startswith(("https://commons.wikimedia.org/", "https://upload.wikimedia.org/")):
-        raise HTTPException(status_code=400, detail="不支援的圖片來源")
-    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers={"User-Agent": "BaeGo/1.0"}) as client:
+    if not url.startswith(("https://", "http://")):
+        raise HTTPException(status_code=400, detail="不支援的圖片網址")
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Referer": "https://recreation.forest.gov.tw/",
+    }
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=headers) as client:
         res = await client.get(url)
         res.raise_for_status()
         content_type = res.headers.get("content-type", "image/jpeg")
