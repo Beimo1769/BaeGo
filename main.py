@@ -1,4 +1,5 @@
-﻿import asyncio
+from urllib.parse import urlparse
+import asyncio
 import json
 import math
 import os
@@ -70,6 +71,7 @@ async def image_proxy(url: str = Query(..., min_length=1)):
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         "Referer": f"{__import__("urllib.parse").parse.urlparse(url).scheme}://{__import__("urllib.parse").parse.urlparse(url).netloc}/",
     }
+    parsed = urlparse(url)
     try:
         async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=headers) as client:
             res = await client.get(url)
