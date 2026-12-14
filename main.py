@@ -77,6 +77,26 @@ async def image_proxy(url: str = Query(..., min_length=1)):
             content_type = res.headers.get("content-type", "image/jpeg")
             return Response(content=res.content, media_type=content_type, headers=cors_headers)
     except Exception as exc:
+        if "wikimedia.org" in parsed.netloc:
+            try:
+                from urllib.parse import unquote, parse_qs
+                m = re.search(r"/wiki/Special:FilePath/([^?]+)", url)
+                if m:
+                    fname = unquote(unquote(m.group(1)))
+                    w = parse_qs(parsed.query).get("width", ["960"])[0]
+                    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=headers) as c:
+                        r = await c.get("https://commons.wikimedia.org/w/api.php", params={"action": "query", "titles": f"File:{fname}", "prop": "imageinfo", "iiprop": "url", "iiurlwidth": w, "format": "json"})
+                        r.raise_for_status()
+                        for pg in r.json().get("query", {}).get("pages", {}).values():
+                            infos = pg.get("imageinfo") or []
+                            if infos:
+                                u = infos[0].get("thumburl") or infos[0].get("url")
+                                if u:
+                                    ir = await c.get(u)
+                                    ir.raise_for_status()
+                                    return Response(content=ir.content, media_type=ir.headers.get("content-type", "image/jpeg"), headers=cors_headers)
+            except Exception:
+                pass
         return Response(status_code=502, content=str(exc).encode("utf-8"), headers=cors_headers)
 
 
