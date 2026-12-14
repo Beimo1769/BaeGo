@@ -43,8 +43,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=["https://baego-1.onrender.com"],
+    allow_origin_regex=r"https://.*\.onrender\.com",
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -62,17 +63,22 @@ from fastapi.responses import Response
 
 @app.get("/image-proxy")
 async def image_proxy(url: str = Query(..., min_length=1)):
+    cors_headers = {"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400"}
     if not url.startswith(("https://", "http://")):
-        raise HTTPException(status_code=400, detail="不支援的圖片網址")
+        return Response(status_code=400, content=b"Invalid URL", headers=cors_headers)
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        "Referer": "https://recreation.forest.gov.tw/",
+        "Referer": f"{__import__("urllib.parse").parse.urlparse(url).scheme}://{__import__("urllib.parse").parse.urlparse(url).netloc}/",
     }
-    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=headers) as client:
-        res = await client.get(url)
-        res.raise_for_status()
-        content_type = res.headers.get("content-type", "image/jpeg")
-        return Response(content=res.content, media_type=content_type)
+    try:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=headers) as client:
+            res = await client.get(url)
+            res.raise_for_status()
+            content_type = res.headers.get("content-type", "image/jpeg")
+            return Response(content=res.content, media_type=content_type, headers=cors_headers)
+    except Exception as exc:
+        return Response(status_code=502, content=str(exc).encode("utf-8"), headers=cors_headers)
+
 
 
 # ==========================================
