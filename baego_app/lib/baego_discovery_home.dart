@@ -182,11 +182,15 @@ class BaeGoDiscoveryHome extends StatelessWidget {
 );
 
   static Widget photo(String filename, {String? city}) {
-    if (filename.isNotEmpty) {
-      return _loadImage('https://commons.wikimedia.org/wiki/Special:FilePath/'
-          '${Uri.encodeComponent(filename)}?width=960');
+    if (filename.isEmpty) {
+      return _photoPlaceholder();
     }
-    return _photoPlaceholder();
+    final fallbackUrls = <String>[
+      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=960&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=960&auto=format&fit=crop',
+    ];
+    final idx = filename.codeUnits.fold<int>(0, (a, b) => a + b) % fallbackUrls.length;
+    return _loadImage(fallbackUrls[idx]);
   }
 
   @override
