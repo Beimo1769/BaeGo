@@ -64,43 +64,52 @@ from fastapi.responses import Response
 
 @app.get("/image-proxy")
 async def image_proxy(url: str = Query(..., min_length=1)):
+    from urllib.parse import urlparse, unquote, parse_qs
     cors_headers = {"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400"}
     if not url.startswith(("https://", "http://")):
         return Response(status_code=400, content=b"Invalid URL", headers=cors_headers)
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        "Referer": f"{__import__("urllib.parse").parse.urlparse(url).scheme}://{__import__("urllib.parse").parse.urlparse(url).netloc}/",
-    }
     parsed = urlparse(url)
+    headers = {
+        "User-Agent": "BaeGoTravelApp/3.0 (https://baego-1.onrender.com; baego.support@example.com)",
+        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        "Referer": f"{parsed.scheme}://{parsed.netloc}/",
+    }
+    async def _try_wiki():
+        m = re.search(r"/wiki/Special:FilePath/([^?]+)", url)
+        if not m:
+            return None
+        fname = unquote(unquote(m.group(1)))
+        width = parse_qs(parsed.query).get("width", ["960"])[0]
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=headers) as client:
+            resp = await client.get(
+                "https://commons.wikimedia.org/w/api.php",
+                params={"action": "query", "titles": f"File:{fname}", "prop": "imageinfo", "iiprop": "url", "iiurlwidth": width, "format": "json"},
+            )
+            resp.raise_for_status()
+            for page in resp.json().get("query", {}).get("pages", {}).values():
+                infos = page.get("imageinfo") or []
+                if infos:
+                    target = infos[0].get("thumburl") or infos[0].get("url")
+                    if target:
+                        ir = await client.get(target)
+                        ir.raise_for_status()
+                        return ir.content, ir.headers.get("content-type", "image/jpeg")
+        return None
     try:
         async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=headers) as client:
             res = await client.get(url)
             res.raise_for_status()
-            content_type = res.headers.get("content-type", "image/jpeg")
-            return Response(content=res.content, media_type=content_type, headers=cors_headers)
+            return Response(content=res.content, media_type=res.headers.get("content-type", "image/jpeg"), headers=cors_headers)
     except Exception as exc:
         if "wikimedia.org" in parsed.netloc:
             try:
-                from urllib.parse import unquote, parse_qs
-                m = re.search(r"/wiki/Special:FilePath/([^?]+)", url)
-                if m:
-                    fname = unquote(unquote(m.group(1)))
-                    w = parse_qs(parsed.query).get("width", ["960"])[0]
-                    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=headers) as c:
-                        r = await c.get("https://commons.wikimedia.org/w/api.php", params={"action": "query", "titles": f"File:{fname}", "prop": "imageinfo", "iiprop": "url", "iiurlwidth": w, "format": "json"})
-                        r.raise_for_status()
-                        for pg in r.json().get("query", {}).get("pages", {}).values():
-                            infos = pg.get("imageinfo") or []
-                            if infos:
-                                u = infos[0].get("thumburl") or infos[0].get("url")
-                                if u:
-                                    ir = await c.get(u)
-                                    ir.raise_for_status()
-                                    return Response(content=ir.content, media_type=ir.headers.get("content-type", "image/jpeg"), headers=cors_headers)
+                fb = await _try_wiki()
+                if fb:
+                    return Response(content=fb[0], media_type=fb[1], headers=cors_headers)
             except Exception:
                 pass
+            return Response(status_code=404, content=b"Wikimedia image unavailable", headers=cors_headers)
         return Response(status_code=502, content=str(exc).encode("utf-8"), headers=cors_headers)
-
 
 
 # ==========================================
