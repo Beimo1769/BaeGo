@@ -1319,6 +1319,9 @@ def data_stats():
     }
 
 
+import time as _w_time
+_WEATHER_CACHE = {}
+
 @app.get("/weather")
 async def get_weather(
     location: str = "台北",
@@ -1346,18 +1349,30 @@ async def get_weather(
         }
 
     lat, lon = get_taiwan_coords(location)
+    _w_key = (location, selected.isoformat(), hour)
+    _w_hit = _WEATHER_CACHE.get(_w_key)
+    if _w_hit and (_w_time.time() - _w_hit[0]) < 900:
+        return _w_hit[1]
     try:
-        async with httpx.AsyncClient(timeout=12.0) as client:
-            response = await client.get(
-                "https://api.open-meteo.com/v1/forecast",
-                params={
-                    "latitude": lat, "longitude": lon,
-                    "hourly": "temperature_2m,weather_code,precipitation_probability",
-                    "timezone": "Asia/Taipei", "forecast_days": days_ahead + 1,
-                },
-            )
-            response.raise_for_status()
-            payload = response.json()
+        payload = None
+        for _w_try in range(2):
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    response = await client.get(
+                        "https://api.open-meteo.com/v1/forecast",
+                        params={
+                            "latitude": lat, "longitude": lon,
+                            "hourly": "temperature_2m,weather_code,precipitation_probability",
+                            "timezone": "Asia/Taipei", "forecast_days": days_ahead + 1,
+                        },
+                    )
+                    response.raise_for_status()
+                    payload = response.json()
+                    break
+            except httpx.HTTPError:
+                if _w_try == 1:
+                    raise
+                await asyncio.sleep(0.5)
         hourly = payload.get("hourly") or {}
         timestamps = hourly.get("time") or []
         target = f"{selected.isoformat()}T{hour:02d}:00"
@@ -1374,12 +1389,14 @@ async def get_weather(
         condition = "rainy" if int(code) in rainy_codes or float(prob) >= 50 else (
             "sunny" if int(code) in (0, 1) else "cloudy"
         )
-        return {
+        _w_out = {
             "location": location, "date": selected.isoformat(), "hour": hour,
             "temperature": round(float(temp)), "rain_prob": round(float(prob)),
             "condition": condition, "available": True, "source": "Open-Meteo",
             "forecast": True,
         }
+        _WEATHER_CACHE[_w_key] = (_w_time.time(), _w_out)
+        return _w_out
     except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
         return {
             "location": location, "date": selected.isoformat(), "hour": hour,
