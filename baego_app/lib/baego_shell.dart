@@ -1,4 +1,4 @@
-import 'baego_discovery_home.dart';
+﻿import 'baego_discovery_home.dart';
 import 'baego_preference_picker.dart';
 import 'baego_wishlist.dart';
 import 'baego_multi_day_page.dart';
@@ -17,8 +17,7 @@ const String kApiBase = 'https://baego-6767.onrender.com';
 
 String resolveImageUrl(String rawUrl) {
   final trimmed = rawUrl.trim();
-  if (trimmed.startsWith('https://commons.wikimedia.org/') ||
-      trimmed.startsWith('https://upload.wikimedia.org/')) {
+  if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
     return '$kApiBase/image-proxy?url=${Uri.encodeComponent(trimmed)}';
   }
   return trimmed;
