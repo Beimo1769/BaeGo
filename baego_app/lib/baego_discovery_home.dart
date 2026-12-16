@@ -203,8 +203,8 @@ class BaeGoDiscoveryHome extends StatelessWidget {
       return _photoPlaceholder();
     }
     final fallbackUrls = <String>[
-      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=960&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=960&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=960&fm=jpg&q=80&fit=crop',
+      'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=960&fm=jpg&q=80&fit=crop',
     ];
     final idx = filename.codeUnits.fold<int>(0, (a, b) => a + b) % fallbackUrls.length;
     return _loadImage(fallbackUrls[idx], city: city);
