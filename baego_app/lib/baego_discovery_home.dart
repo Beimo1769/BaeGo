@@ -173,11 +173,28 @@ class BaeGoDiscoveryHome extends StatelessWidget {
       size: 55, color: Color(0xFF7561BF))),
   );
 
-  static Widget _loadImage(String url) => Image.network(
+  static Widget _loadImage(String url, {String? city}) => Image.network(
   resolveImageUrl(url),
   fit: BoxFit.cover,
-  errorBuilder: (_, __, ___) => const Center(
-    child: Icon(Icons.photo_outlined, color: Color(0xFF232C4B)),
+  errorBuilder: (_, __, ___) => Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        colors: [Color(0xFF232C4B), Color(0xFF4A5C8A)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+    alignment: Alignment.center,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.landscape_rounded, color: Colors.white70, size: 32),
+        if (city != null && city.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(city, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        ],
+      ],
+    ),
   ),
 );
 
@@ -190,7 +207,7 @@ class BaeGoDiscoveryHome extends StatelessWidget {
       'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=960&auto=format&fit=crop',
     ];
     final idx = filename.codeUnits.fold<int>(0, (a, b) => a + b) % fallbackUrls.length;
-    return _loadImage(fallbackUrls[idx]);
+    return _loadImage(fallbackUrls[idx], city: city);
   }
 
   @override
