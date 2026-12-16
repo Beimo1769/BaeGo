@@ -222,7 +222,7 @@ class _BaeGoMultiDayPageState extends State<BaeGoMultiDayPage> {
         setState(() {
           day.data = plan;
           if (_wantMeals && !_hasFood(plan)) {
-            day.message = '這一天沒有排入可確認的餐廳，請另行安排用餐；不把景點假裝成餐廳。';
+            day.message = '';
           }
         });
       } catch (e) {
