@@ -173,42 +173,55 @@ class BaeGoDiscoveryHome extends StatelessWidget {
       size: 55, color: Color(0xFF7561BF))),
   );
 
-  static Widget _loadImage(String url, {String? city}) => Image.network(
-  resolveImageUrl(url),
-  fit: BoxFit.cover,
-  errorBuilder: (_, __, ___) => Container(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        colors: [Color(0xFF232C4B), Color(0xFF4A5C8A)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
+  static String _assetPathFor(String filename, {String? city}) {
+  if (filename == "首頁" || filename == "首頁.jpg") {
+    return "assets/images/首頁.jpg";
+  }
+  final raw = (city != null && city.trim().isNotEmpty)
+      ? city.trim()
+      : filename.split("/").last.split(".").first.trim();
+  final normalized = raw.replaceAll("臺", "台");
+  const pngCities = {"台南", "宜蘭", "新北"};
+  if (normalized.isEmpty) {
+    return "assets/images/首頁.jpg";
+  }
+  final ext = pngCities.contains(normalized) ? "png" : "jpg";
+  return "assets/images/$normalized.$ext";
+}
+
+static Widget _gradientFallback({String? city}) => Container(
+  decoration: const BoxDecoration(
+    gradient: LinearGradient(
+      colors: [Color(0xFF232C4B), Color(0xFF4A5C8A)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
     ),
-    alignment: Alignment.center,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.landscape_rounded, color: Colors.white70, size: 32),
-        if (city != null && city.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(city, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-        ],
+  ),
+  alignment: Alignment.center,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Icon(Icons.landscape_rounded, color: Colors.white70, size: 32),
+      if (city != null && city.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Text(
+          city,
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+        ),
       ],
-    ),
+    ],
   ),
 );
 
-  static Widget photo(String filename, {String? city}) {
-    if (filename.isEmpty) {
-      return _photoPlaceholder();
-    }
-    final fallbackUrls = <String>[
-      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=960&fm=jpg&q=80&fit=crop',
-      'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=960&fm=jpg&q=80&fit=crop',
-    ];
-    final idx = filename.codeUnits.fold<int>(0, (a, b) => a + b) % fallbackUrls.length;
-    return _loadImage(fallbackUrls[idx], city: city);
-  }
+static Widget _loadImage(String url, {String? city, String? filename}) => Image.asset(
+  _assetPathFor(filename ?? url, city: city),
+  fit: BoxFit.cover,
+  errorBuilder: (_, __, ___) => _gradientFallback(city: city),
+);
+
+static Widget photo(String filename, {String? city}) {
+  return _loadImage(filename, city: city, filename: filename);
+}
 
   @override
   Widget build(BuildContext context) => Container(
@@ -222,7 +235,7 @@ class BaeGoDiscoveryHome extends StatelessWidget {
         const SizedBox(height: 22),
         ClipRRect(borderRadius: BorderRadius.circular(22), child: SizedBox(height: 280,
           child: Stack(children: [
-            Positioned.fill(child: photo(baegoCities[2].photoFile, city: baegoCities[2].name)),
+            Positioned.fill(child: photo('首頁.jpg')),
             Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient:
               LinearGradient(colors: [const Color(0xDD17233B), const Color(0x0017233B)],
                 begin: Alignment.centerLeft, end: Alignment.centerRight)))),
