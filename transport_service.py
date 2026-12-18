@@ -237,11 +237,15 @@ async def get_routes(
                     headers={"Retry-After": str(delay)},
                 ) from exc
             if status == 404:
-                raise HTTPException(
-                    502,
-                    "TDX MaaS 回傳 HTTP 404。已依 Swagger 使用 /api/maas/routing；"
-                    "請到 TDX Swagger 的 Try it out 比對權限和服務狀態。",
-                ) from exc
+                return {
+                    "mode": mode,
+                    "count": 0,
+                    "routes": [],
+                    "source": "TDX MaaS",
+                    "cached": False,
+                    "requested_depart": normalized_depart,
+                    "warning": "TDX MaaS 回傳 HTTP 404；請改用 Google Maps 備援或確認權限。",
+                }
             if status in (401, 403):
                 raise HTTPException(
                     502, f"TDX MaaS 拒絕存取（HTTP {status}）。請確認金鑰可使用 MaaS 服務。"
