@@ -116,6 +116,31 @@ def _cache_key(
 
 
 @router.get("/routes")
+def _stale_fallback(
+    origin_lat: float, origin_lon: float,
+    destination_lat: float, destination_lon: float,
+    mode: str,
+) -> dict[str, Any] | None:
+    target = (
+        round(origin_lat, 3), round(origin_lon, 3),
+        round(destination_lat, 3), round(destination_lon, 3),
+        mode,
+    )
+    best = None
+    for k, (_, payload) in reversed(_route_cache.items()):
+        if len(k) >= 5:
+            k_short = (
+                round(k[0], 3), round(k[1], 3),
+                round(k[2], 3), round(k[3], 3),
+                k[4],
+            )
+            if k_short == target:
+                best = payload
+                break
+    if best is None:
+        return None
+    return {**best, "cached": True, "stale": True, "warning": "TDX 查詢頻率受限，暫顯示先前快取路線。"}
+
 async def get_routes(
     origin_lat: float = Query(..., ge=-90, le=90),
     origin_lon: float = Query(..., ge=-180, le=180),
@@ -153,6 +178,9 @@ async def get_routes(
         return {**cached[1], "cached": True}
 
     if time.monotonic() < _limited_until:
+        fallback = _stale_fallback(origin_lat, origin_lon, destination_lat, destination_lon, mode)
+        if fallback is not None:
+            return fallback
         seconds = max(1, int(_limited_until - time.monotonic()))
         raise HTTPException(
             429, "TDX 已限制查詢頻率。請稍後再查；同一行程可使用 Google Maps 備援。",
