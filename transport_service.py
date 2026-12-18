@@ -115,7 +115,6 @@ def _cache_key(
     )
 
 
-@router.get("/routes")
 def _stale_fallback(
     origin_lat: float, origin_lon: float,
     destination_lat: float, destination_lon: float,
@@ -141,6 +140,7 @@ def _stale_fallback(
         return None
     return {**best, "cached": True, "stale": True, "warning": "TDX 查詢頻率受限，暫顯示先前快取路線。"}
 
+@router.get("/routes")
 async def get_routes(
     origin_lat: float = Query(..., ge=-90, le=90),
     origin_lon: float = Query(..., ge=-180, le=180),
