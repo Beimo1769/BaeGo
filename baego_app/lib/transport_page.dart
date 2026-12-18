@@ -1,5 +1,4 @@
-﻿import 'dart:convert';
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -145,7 +144,7 @@ class _TransportPageState extends State<TransportPage> {
         if (!mounted || request != _requestId) return;
         JsonList stations(JsonMap response) =>
             (response['stations'] as List? ?? [])
-                .whereType()
+                .whereType<Map>()
                 .map((x) => JsonMap.from(x))
                 .toList();
         setState(() {
@@ -184,13 +183,18 @@ class _TransportPageState extends State<TransportPage> {
         final message = detail == null ? 'HTTP ${response.statusCode}' : '$detail';
         throw Exception(message);
       }
-      if (decoded is! Map || decoded['routes'] is! List) {
-        throw Exception('交通 API 回傳格式不正確');
-      }
-      final routes = (decoded['routes'] as List)
-          .whereType()
-          .map((e) => JsonMap.from(e))
-          .toList();
+      if (decoded is! Map) {
+    throw Exception('交通 API 回傳格式不正確');
+  }
+  final rawRoutes = decoded['routes'] is List
+      ? decoded['routes'] as List
+      : (decoded['data'] is Map && (decoded['data'] as Map)['routes'] is List
+          ? (decoded['data'] as Map)['routes'] as List
+          : const []);
+  final routes = rawRoutes
+      .whereType<Map>()
+      .map((e) => JsonMap.from(e))
+      .toList();
       if (!mounted || request != _requestId) return;
       setState(() {
         _routes = routes;
@@ -249,7 +253,7 @@ class _TransportPageState extends State<TransportPage> {
   /// unrelated metadata to imaginary "交通階段" entries.
   JsonList _sections(dynamic value) {
     if (value is List) {
-      return value.whereType().map((v) => JsonMap.from(v)).toList();
+      return value.whereType<Map>().map((v) => JsonMap.from(v)).toList();
     }
     if (value is Map) {
       for (final key in ['sections', 'Sections', 'steps', 'Steps', 'legs', 'Legs', 'segments', 'Segments']) {
@@ -388,7 +392,7 @@ class _TransportPageState extends State<TransportPage> {
       if (intermediate is List && intermediate.isNotEmpty) {
         final names = intermediate
             .map((item) => _placeName(_map(item)['departure']))
-            .whereType<String>()
+            .whereType<Map>()
             .toList();
         if (names.isNotEmpty) {
           lines.add('途經：${names.join('、')}');
