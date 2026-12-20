@@ -1397,13 +1397,49 @@ async def get_weather(
         }
         _WEATHER_CACHE[_w_key] = (_w_time.time(), _w_out)
         return _w_out
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError) as exc:
+        print(f"[weather] fallback triggered for {location} {selected} {hour}: {type(exc).__name__}: {exc}")
+        if _w_hit and isinstance(_w_hit[1], dict):
+            stale = dict(_w_hit[1])
+            stale["cached"] = True
+            stale["stale"] = True
+            return stale
+        for (k_loc, k_date, k_hour), (_, cached_out) in reversed(list(_WEATHER_CACHE.items())):
+            if k_loc == location and k_date == selected.isoformat() and isinstance(cached_out, dict):
+                stale = dict(cached_out)
+                stale["hour"] = hour
+                stale["cached"] = True
+                stale["stale"] = True
+                stale["warning"] = f"使用同日快取備援（原時段 {k_hour:02d}:00）"
+                return stale
         return {
             "location": location, "date": selected.isoformat(), "hour": hour,
             "temperature": None, "rain_prob": None, "condition": "unknown",
             "available": False, "source": "Open-Meteo",
+            "error_type": type(exc).__name__,
             "message": "暫時無法取得所選時間的天氣預報，請稍後再試。",
         }
+    print(f"[weather] fallback triggered for {location} {selected} {hour}: {type(exc).__name__}: {exc}")
+    if _w_hit and isinstance(_w_hit[1], dict):
+        stale = dict(_w_hit[1])
+        stale["cached"] = True
+        stale["stale"] = True
+        return stale
+    for (k_loc, k_date, k_hour), (_, cached_out) in reversed(list(_WEATHER_CACHE.items())):
+        if k_loc == location and k_date == selected.isoformat() and isinstance(cached_out, dict):
+            stale = dict(cached_out)
+            stale["hour"] = hour
+            stale["cached"] = True
+            stale["stale"] = True
+            stale["warning"] = f"使用同日快取備援（原時段 {k_hour:02d}:00）"
+            return stale
+    return {
+        "location": location, "date": selected.isoformat(), "hour": hour,
+        "temperature": None, "rain_prob": None, "condition": "unknown",
+        "available": False, "source": "Open-Meteo",
+        "error_type": type(exc).__name__,
+        "message": "暫時無法取得所選時間的天氣預報，請稍後再試。",
+    }
 
 
 @app.get('/transport/stations')
