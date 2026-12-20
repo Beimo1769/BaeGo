@@ -1324,6 +1324,62 @@ _WEATHER_CACHE = {}
 _WEATHER_LIMITED_UNTIL: dict[tuple[float, float], float] = {}
 _WEATHER_GLOBAL_LIMITED_UNTIL: float = 0.0
 
+_WEATHER_DISK_CACHE_PATH = "/tmp/baego_weather_cache.json"
+_WEATHER_DISK_MAX_ENTRIES = 300
+
+def _load_weather_disk_cache() -> dict:
+    try:
+        path = Path(_WEATHER_DISK_CACHE_PATH)
+        if not path.exists():
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+def _save_weather_disk_cache(key_tuple: tuple, payload: dict) -> None:
+    try:
+        if not isinstance(payload, dict) or not payload.get('available'):
+            return
+        disk = _load_weather_disk_cache()
+        k = f"{key_tuple[0]}|{key_tuple[1]}|{key_tuple[2]}"
+        disk[k] = {"ts": _w_time.time(), "payload": payload}
+        if len(disk) > _WEATHER_DISK_MAX_ENTRIES:
+            # 保留最新寫入的條目
+            sorted_items = sorted(disk.items(), key=lambda kv: kv[1].get("ts", 0))
+            disk = dict(sorted_items[-_WEATHER_DISK_MAX_ENTRIES:])
+        Path(_WEATHER_DISK_CACHE_PATH).write_text(
+            json.dumps(disk, ensure_ascii=False), encoding="utf-8"
+        )
+    except Exception as exc:
+        print(f"[weather] disk cache write skipped: {exc}")
+
+def _disk_weather_fallback(location: str, date_str: str, hour: int, reason: str, retry_after: int):
+    disk = _load_weather_disk_cache()
+    if not disk:
+        return None
+    # 1) 同地點、同日、同小時
+    exact = disk.get(f"{location}|{date_str}|{hour}")
+    if isinstance(exact, dict) and isinstance(exact.get("payload"), dict):
+        out = dict(exact["payload"])
+        out.update({"available": True, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after, "warning": "使用磁碟快取備援（同日同時段）"})
+        return out
+    # 2) 同地點、同日任一時段
+    for k, item in reversed(list(disk.items())):
+        parts = k.split('|')
+        if len(parts) == 3 and parts[0] == location and parts[1] == date_str and isinstance(item, dict) and isinstance(item.get("payload"), dict):
+            out = dict(item["payload"])
+            out.update({"hour": hour, "available": True, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after, "warning": f"使用磁碟快取備援（同日 {parts[2]}:00）"})
+            return out
+    # 3) 同地點最近一筆
+    for k, item in reversed(list(disk.items())):
+        parts = k.split('|')
+        if len(parts) == 3 and parts[0] == location and isinstance(item, dict) and isinstance(item.get("payload"), dict):
+            out = dict(item["payload"])
+            out.update({"date": date_str, "hour": hour, "available": True, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after, "warning": f"使用磁碟快取備援（{parts[1]} {parts[2]}:00）"})
+            return out
+    return None
+
 def _weather_cache_fallback(location: str, date_str: str, hour: int, lat: float, lon: float, reason: str, retry_after: int = 0):
     now = _w_time.time()
     # 1) 同地點、同日、同小時
@@ -1411,9 +1467,17 @@ async def get_weather(
                 if exc.response.status_code == 429:
                     ra_hdr = exc.response.headers.get('Retry-After', '').strip()
                     try:
-                        ra = max(60, min(600, int(float(ra_hdr))))
+                        ra = max(30, min(180, int(float(ra_hdr))))
                     except ValueError:
-                        ra = 180
+                        ra = 60
+                    streak = globals().get("_WEATHER_429_STREAK", 0) + 1
+                    globals()["_WEATHER_429_STREAK"] = streak
+                    if streak == 1:
+                        ra = min(ra, 60)
+                    elif streak == 2:
+                        ra = min(max(ra, 90), 120)
+                    else:
+                        ra = min(max(ra, 120), 180)
                     _WEATHER_LIMITED_UNTIL[coord_key] = _w_time.time() + ra
                     _WEATHER_GLOBAL_LIMITED_UNTIL = max(_WEATHER_GLOBAL_LIMITED_UNTIL, _w_time.time() + ra)
                     print(f'[weather] 429 cooldown {ra}s for {location} {coord_key}')
@@ -1448,6 +1512,7 @@ async def get_weather(
             "forecast": True,
         }
         _WEATHER_CACHE[_w_key] = (_w_time.time(), _w_out)
+        _save_weather_disk_cache(_w_key, _w_out)
         return _w_out
     except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError) as exc:
         status_code = getattr(getattr(exc, 'response', None), 'status_code', None)
