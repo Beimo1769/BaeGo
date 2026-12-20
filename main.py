@@ -1416,6 +1416,21 @@ async def get_weather(
     hour: int = Query(default=12, ge=0, le=23),
 ):
     try:
+        import os as _ow_os
+        from openweather_helper import fetch_openweather as _fetch_openweather
+        _ow_lat = locals().get("lat")
+        _ow_lon = locals().get("lon")
+        _ow_loc = locals().get("location") or locals().get("city") or ""
+        _ow_date = locals().get("date") or locals().get("date_str") or ""
+        _ow_hour = locals().get("hour", 0)
+        _has_key = bool((_ow_os.getenv("OPENWEATHER_API_KEY") or "").strip())
+        print(f"[weather] ow_hook has_key={_has_key} loc={_ow_loc} date={_ow_date} hour={_ow_hour}")
+        if _has_key and _ow_lat is not None and _ow_lon is not None and _ow_date:
+            _ow_out = _fetch_openweather(float(_ow_lat), float(_ow_lon), str(_ow_loc), str(_ow_date), int(_ow_hour))
+            if _ow_out is not None: return _ow_out
+    except Exception as _ow_exc:
+        print(f"[weather] ow_hook error: {_ow_exc}")
+    try:
         from openweather_helper import fetch_openweather as _fetch_openweather
         _ow_lat = locals().get('lat')
         _ow_lon = locals().get('lon')
