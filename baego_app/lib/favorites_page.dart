@@ -104,8 +104,10 @@ class _FavoritesPageState extends State<FavoritesPage> {
     try {
       await FavoritesStore.removePlan(_text(plan['favorite_id']));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('刪除失敗：$e')));
+      }
     }
   }
 
