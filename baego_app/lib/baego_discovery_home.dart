@@ -1,7 +1,6 @@
 import 'baego_topic_guide.dart';
 import 'baego_city_places.dart';
 import 'package:material_ui/material_ui.dart';
-import 'baego_shell.dart';
 
 
 // 照片來自 Wikimedia Commons 真實攝影，請見 PHOTO_CREDITS.txt。
@@ -167,11 +166,6 @@ class BaeGoDiscoveryHome extends StatelessWidget {
   final VoidCallback onStartPlanning;
   final ValueChanged<String> onPlanDestination;
 
-  static Widget _photoPlaceholder() => const ColoredBox(
-    color: Color(0xFFE9E8F3),
-    child: Center(child: Icon(Icons.landscape_outlined,
-      size: 55, color: Color(0xFF7561BF))),
-  );
 
   static String _assetPathFor(String filename, {String? city}) {
   if (filename == "首頁" || filename == "首頁.jpg") {

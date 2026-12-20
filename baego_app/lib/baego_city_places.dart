@@ -7,7 +7,6 @@ import 'baego_shell.dart' hide kApiBase;
 
 
 const _navy = Color(0xFF24304D);
-const _purple = Color(0xFF7867C7);
 
 class BaeGoCityPlaces extends StatefulWidget {
   const BaeGoCityPlaces({super.key, required this.city, required this.onPlanDestination});
@@ -105,15 +104,6 @@ class _BaeGoCityPlacesState extends State<BaeGoCityPlaces> {
     );
   }
 
-  Widget _noImage() => Container(
-    color: const Color(0xFFF0EEF6),
-    alignment: Alignment.center,
-    child: const Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.landscape_outlined, color: Color(0xFF9B95AD), size: 29),
-      SizedBox(height: 6),
-      Text('暫無實景照片', style: TextStyle(fontSize: 12, color: Color(0xFF7B7789))),
-    ]),
-  );
 
   @override
   Widget build(BuildContext context) => Scaffold(

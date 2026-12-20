@@ -2,7 +2,6 @@ import 'baego_shell.dart';
 import 'dart:convert';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'route_map_page.dart';
 import 'transport_page.dart';
@@ -806,45 +805,73 @@ class _PlanningPageState extends State<PlanningPage> {
     bool isRainy = false;
 
     // 1. 按照使用者選擇的日期及出發小時查詢天氣預報。
-    bool weatherAvailable = false;
-    final selectedDate = widget.departureDateTime;
-    final dateText = '${selectedDate.year.toString().padLeft(4, '0')}-'
-        '${selectedDate.month.toString().padLeft(2, '0')}-'
-        '${selectedDate.day.toString().padLeft(2, '0')}';
-    try {
-      final weatherUri = Uri.parse('$kApiBase/weather').replace(queryParameters: {
-        'location': _weatherLocation,
-        'date': dateText,
-        'hour': '${selectedDate.hour}',
-      });
-      final weatherRes = await http.get(weatherUri).timeout(const Duration(seconds: 15));
-      if (weatherRes.statusCode == 200) {
-        final wData = jsonDecode(utf8.decode(weatherRes.bodyBytes));
-        if (wData is Map && wData['available'] == true) {
-          weatherAvailable = true;
-          isRainy = wData['condition'] == 'rainy' ||
-              ((wData['rain_prob'] is num) && (wData['rain_prob'] as num) >= 50);
-          if (mounted) {
-            setState(() {
-              _tempText = '${wData['temperature']}°';
-              _rainText = '${wData['rain_prob']}%';
-              _condition = (wData['condition'] ?? 'unknown').toString();
-              _weatherDone = true;
-            });
-          }
+bool weatherAvailable = false;
+String weatherFallbackTemp = '尚無預報';
+String weatherFallbackRain = '尚無資料';
+final selectedDate = widget.departureDateTime;
+final dateText = '${selectedDate.year.toString().padLeft(4, '0')}-'
+    '${selectedDate.month.toString().padLeft(2, '0')}-'
+    '${selectedDate.day.toString().padLeft(2, '0')}';
+try {
+  final weatherUri = Uri.parse('$kApiBase/weather').replace(queryParameters: {
+    'location': _weatherLocation,
+    'date': dateText,
+    'hour': '${selectedDate.hour}',
+  });
+  final weatherRes = await http.get(weatherUri).timeout(const Duration(seconds: 15));
+  if (weatherRes.statusCode == 200) {
+    final wData = jsonDecode(utf8.decode(weatherRes.bodyBytes));
+    if (wData is Map) {
+      if (wData['available'] == true) {
+        weatherAvailable = true;
+        isRainy = wData['condition'] == 'rainy' ||
+            ((wData['rain_prob'] is num) && (wData['rain_prob'] as num) >= 50);
+        final isStale = wData['stale'] == true || wData['cached'] == true;
+        final rawRetry = wData['retry_after_sec'];
+        final retrySec = rawRetry is num ? rawRetry.toInt() : 0;
+        if (mounted) {
+          setState(() {
+            final tempStr = '${wData['temperature']}°';
+            _tempText = isStale ? '$tempStr (快取)' : tempStr;
+            _rainText = '${wData['rain_prob']}%';
+            _condition = (wData['condition'] ?? 'unknown').toString();
+            _weatherDone = true;
+          });
+        }
+        if (isStale && retrySec > 0 && mounted) {
+          final mins = (retrySec / 60).ceil();
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('天氣使用同日快取，約 $mins 分鐘後恢復即時更新')),
+          );
+        }
+      } else {
+        final rawRetry = wData['retry_after_sec'];
+        final retrySec = rawRetry is num ? rawRetry.toInt() : 0;
+        if (retrySec > 0) {
+          final mins = (retrySec / 60).ceil();
+          weatherFallbackTemp = mins <= 1 ? '限流中（約 1 分鐘）' : '限流中（約 $mins 分鐘）';
+          weatherFallbackRain = '稍後再試';
+        } else if (wData['message'] is String && (wData['message'] as String).isNotEmpty) {
+          weatherFallbackTemp = '暫無預報';
         }
       }
-    } catch (_) {
-      // 預報服務無法使用時，仍可繼續規劃，但不冒充當天天氣。
     }
-    if (!weatherAvailable && mounted) {
-      setState(() {
-        _tempText = '尚無預報';
-        _rainText = '尚無資料';
-        _condition = 'unknown';
-        _weatherDone = true;
-      });
-    }
+  } else if (weatherRes.statusCode == 429) {
+    weatherFallbackTemp = '限流中（請稍後）';
+    weatherFallbackRain = '稍後再試';
+  }
+} catch (_) {
+  // 預報服務無法使用時，仍可繼續規劃，但不冒充當天天氣。
+}
+if (!weatherAvailable && mounted) {
+  setState(() {
+    _tempText = weatherFallbackTemp;
+    _rainText = weatherFallbackRain;
+    _condition = 'unknown';
+    _weatherDone = true;
+  });
+}
 
     // 2. 呼叫 POST /plan 取得推薦行程
     try {
