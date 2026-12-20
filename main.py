@@ -1415,7 +1415,6 @@ async def get_weather(
     date: Optional[str] = None,
     hour: int = Query(default=12, ge=0, le=23),
 ):
-    """查詢全臺任意地點指定日期與小時的天氣預報（CWA 優先）。"""
     import os
     from datetime import date as date_type
 
@@ -1435,6 +1434,25 @@ async def get_weather(
             "available": False, "source": "Open-Meteo",
             "message": "所選日期超出目前可用的 16 天天氣預報範圍，尚無可信預報。",
         }
+
+    if (os.getenv("CWA_API_KEY") or "").strip():
+        try:
+            from cwa_helper import fetch_cwa_weather
+
+            cwa_out = fetch_cwa_weather(
+                float(locals().get("lat") or 0.0),
+                float(locals().get("lon") or 0.0),
+                str(location),
+                selected.isoformat(),
+                int(hour),
+                county_hint=str(locals().get("county") or locals().get("city") or ""),
+                address_hint=str(locals().get("address") or locals().get("display_name") or ""),
+            )
+            if isinstance(cwa_out, dict) and cwa_out.get("available"):
+                return cwa_out
+        except Exception as cwa_exc:
+            print(f"[weather] cwa primary failed: {cwa_exc}")
+
 
     if (os.getenv("CWA_API_KEY") or "").strip():
         try:
