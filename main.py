@@ -1,4 +1,4 @@
-from urllib.parse import urlparse
+﻿from urllib.parse import urlparse
 import asyncio
 import json
 import math
@@ -1415,35 +1415,8 @@ async def get_weather(
     date: Optional[str] = None,
     hour: int = Query(default=12, ge=0, le=23),
 ):
-    try:
-        import os as _ow_os
-        from cwa_helper import fetch_cwa_weather as _fetch_openweather
-        _ow_lat = locals().get("lat")
-        _ow_lon = locals().get("lon")
-        _ow_loc = locals().get("location") or locals().get("city") or ""
-        _ow_date = locals().get("date") or locals().get("date_str") or ""
-        _ow_hour = locals().get("hour", 0)
-        _has_key = bool((_ow_os.getenv("CWA_API_KEY") or "").strip())
-        print(f"[weather] ow_hook has_key={_has_key} loc={_ow_loc} date={_ow_date} hour={_ow_hour}")
-        if _has_key and _ow_loc and _ow_date:
-            _ow_out = _fetch_cwa_weather(0.0, 0.0, str(_ow_loc), str(_ow_date), int(_ow_hour))
-            if _ow_out is not None: return _ow_out
-    except Exception as _ow_exc:
-        print(f"[weather] ow_hook error: {_ow_exc}")
-    try:
-        from cwa_helper import fetch_cwa_weather as _fetch_openweather
-        _ow_lat = locals().get('lat')
-        _ow_lon = locals().get('lon')
-        _ow_loc = locals().get('location') or locals().get('city') or ''
-        _ow_date = locals().get('date') or locals().get('date_str') or ''
-        _ow_hour = locals().get('hour', 0)
-        if _ow_loc and _ow_date:
-            _ow_out = _fetch_cwa_weather(0.0, 0.0, str(_ow_loc), str(_ow_date), int(_ow_hour))
-            if _ow_out is not None:
-                return _ow_out
-    except Exception:
-        pass
-    """查詢全臺任意地點指定日期與小時的天氣預報（Open-Meteo）。"""
+    """查詢全臺任意地點指定日期與小時的天氣預報（CWA 優先）。"""
+    import os
     from datetime import date as date_type
 
     today = datetime.now(TAIPEI_TZ).date()
@@ -1462,6 +1435,17 @@ async def get_weather(
             "available": False, "source": "Open-Meteo",
             "message": "所選日期超出目前可用的 16 天天氣預報範圍，尚無可信預報。",
         }
+
+    if (os.getenv("CWA_API_KEY") or "").strip():
+        try:
+            from cwa_helper import fetch_cwa_weather
+
+            cwa_out = fetch_cwa_weather(0.0, 0.0, str(location), selected.isoformat(), int(hour))
+            if isinstance(cwa_out, dict) and cwa_out.get("available"):
+                return cwa_out
+        except Exception as cwa_exc:
+            print(f"[weather] cwa primary failed: {cwa_exc}")
+
 
     lat, lon = get_taiwan_coords(location)
     global _WEATHER_GLOBAL_LIMITED_UNTIL
