@@ -1362,21 +1362,21 @@ def _disk_weather_fallback(location: str, date_str: str, hour: int, reason: str,
     exact = disk.get(f"{location}|{date_str}|{hour}")
     if isinstance(exact, dict) and isinstance(exact.get("payload"), dict):
         out = dict(exact["payload"])
-        out.update({"available": True, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after, "warning": "使用磁碟快取備援（同日同時段）"})
+        out.update({"available": True, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": 0, "warning": "使用磁碟快取備援（同日同時段）"})
         return out
     # 2) 同地點、同日任一時段
     for k, item in reversed(list(disk.items())):
         parts = k.split('|')
         if len(parts) == 3 and parts[0] == location and parts[1] == date_str and isinstance(item, dict) and isinstance(item.get("payload"), dict):
             out = dict(item["payload"])
-            out.update({"hour": hour, "available": True, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after, "warning": f"使用磁碟快取備援（同日 {parts[2]}:00）"})
+            out.update({"hour": hour, "available": True, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": 0, "warning": f"使用磁碟快取備援（同日 {parts[2]}:00）"})
             return out
     # 3) 同地點最近一筆
     for k, item in reversed(list(disk.items())):
         parts = k.split('|')
         if len(parts) == 3 and parts[0] == location and isinstance(item, dict) and isinstance(item.get("payload"), dict):
             out = dict(item["payload"])
-            out.update({"date": date_str, "hour": hour, "available": True, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after, "warning": f"使用磁碟快取備援（{parts[1]} {parts[2]}:00）"})
+            out.update({"date": date_str, "hour": hour, "available": True, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": 0, "warning": f"使用磁碟快取備援（{parts[1]} {parts[2]}:00）"})
             return out
     return None
 
@@ -1386,26 +1386,26 @@ def _weather_cache_fallback(location: str, date_str: str, hour: int, lat: float,
     exact = _WEATHER_CACHE.get((location, date_str, hour))
     if exact and isinstance(exact[1], dict):
         out = dict(exact[1])
-        out.update({"cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after})
+        out.update({"cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": 0})
         return out
     # 2) 同地點、同日、最近一筆時段
     for (k_loc, k_date, k_hour), (_, cached_out) in reversed(list(_WEATHER_CACHE.items())):
         if k_loc == location and k_date == date_str and isinstance(cached_out, dict):
             out = dict(cached_out)
-            out.update({"hour": hour, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after, "warning": f"Open-Meteo 限流中，改用同日快取（原 {k_hour:02d}:00）"})
+            out.update({"hour": hour, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": 0, "warning": f"改用同日快取（原 {k_hour:02d}:00）"})
             return out
     # 3) 同地點最近一筆快取
     for (k_loc, k_date, k_hour), (_, cached_out) in reversed(list(_WEATHER_CACHE.items())):
         if k_loc == location and isinstance(cached_out, dict):
             out = dict(cached_out)
-            out.update({"date": date_str, "hour": hour, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after, "warning": f"Open-Meteo 限流中，改用近期快取（{k_date} {k_hour:02d}:00）"})
+            out.update({"date": date_str, "hour": hour, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": 0, "warning": f"改用近期快取（{k_date} {k_hour:02d}:00）"})
             return out
     return {
         "location": location, "date": date_str, "hour": hour,
         "temperature": None, "rain_prob": None, "condition": "unknown",
         "available": False, "source": "Open-Meteo",
-        "error_type": reason, "retry_after_sec": retry_after,
-        "message": "天氣服務目前達查詢上限，請稍後再試或改用行程內建建議。",
+        "error_type": reason, "retry_after_sec": 0,
+        "message": "目前暫無即時預報，已保留行程建議。",
     }
 
 
@@ -1415,6 +1415,19 @@ async def get_weather(
     date: Optional[str] = None,
     hour: int = Query(default=12, ge=0, le=23),
 ):
+    try:
+        from openweather_helper import fetch_openweather as _fetch_openweather
+        _ow_lat = locals().get('lat')
+        _ow_lon = locals().get('lon')
+        _ow_loc = locals().get('location') or locals().get('city') or ''
+        _ow_date = locals().get('date') or locals().get('date_str') or ''
+        _ow_hour = locals().get('hour', 0)
+        if _ow_lat is not None and _ow_lon is not None and _ow_date:
+            _ow_out = _fetch_openweather(float(_ow_lat), float(_ow_lon), str(_ow_loc), str(_ow_date), int(_ow_hour))
+            if _ow_out is not None:
+                return _ow_out
+    except Exception:
+        pass
     """查詢全臺任意地點指定日期與小時的天氣預報（Open-Meteo）。"""
     from datetime import date as date_type
 
