@@ -1321,6 +1321,37 @@ def data_stats():
 
 import time as _w_time
 _WEATHER_CACHE = {}
+_WEATHER_LIMITED_UNTIL: dict[tuple[float, float], float] = {}
+_WEATHER_GLOBAL_LIMITED_UNTIL: float = 0.0
+
+def _weather_cache_fallback(location: str, date_str: str, hour: int, lat: float, lon: float, reason: str, retry_after: int = 0):
+    now = _w_time.time()
+    # 1) 同地點、同日、同小時
+    exact = _WEATHER_CACHE.get((location, date_str, hour))
+    if exact and isinstance(exact[1], dict):
+        out = dict(exact[1])
+        out.update({"cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after})
+        return out
+    # 2) 同地點、同日、最近一筆時段
+    for (k_loc, k_date, k_hour), (_, cached_out) in reversed(list(_WEATHER_CACHE.items())):
+        if k_loc == location and k_date == date_str and isinstance(cached_out, dict):
+            out = dict(cached_out)
+            out.update({"hour": hour, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after, "warning": f"Open-Meteo 限流中，改用同日快取（原 {k_hour:02d}:00）"})
+            return out
+    # 3) 同地點最近一筆快取
+    for (k_loc, k_date, k_hour), (_, cached_out) in reversed(list(_WEATHER_CACHE.items())):
+        if k_loc == location and isinstance(cached_out, dict):
+            out = dict(cached_out)
+            out.update({"date": date_str, "hour": hour, "cached": True, "stale": True, "degraded_reason": reason, "retry_after_sec": retry_after, "warning": f"Open-Meteo 限流中，改用近期快取（{k_date} {k_hour:02d}:00）"})
+            return out
+    return {
+        "location": location, "date": date_str, "hour": hour,
+        "temperature": None, "rain_prob": None, "condition": "unknown",
+        "available": False, "source": "Open-Meteo",
+        "error_type": reason, "retry_after_sec": retry_after,
+        "message": "天氣服務目前達查詢上限，請稍後再試或改用行程內建建議。",
+    }
+
 
 @app.get("/weather")
 async def get_weather(
@@ -1349,10 +1380,17 @@ async def get_weather(
         }
 
     lat, lon = get_taiwan_coords(location)
+    global _WEATHER_GLOBAL_LIMITED_UNTIL
     _w_key = (location, selected.isoformat(), hour)
     _w_hit = _WEATHER_CACHE.get(_w_key)
-    if _w_hit and (_w_time.time() - _w_hit[0]) < 900:
+    if _w_hit and (_w_time.time() - _w_hit[0]) < 1800:
         return _w_hit[1]
+    coord_key = (round(float(lat), 2), round(float(lon), 2))
+    now_ts = _w_time.time()
+    limited_until = max(_WEATHER_GLOBAL_LIMITED_UNTIL, _WEATHER_LIMITED_UNTIL.get(coord_key, 0.0))
+    if now_ts < limited_until:
+        rem = max(1, int(limited_until - now_ts))
+        return _weather_cache_fallback(location, selected.isoformat(), hour, lat, lon, "HTTPStatusError_429_COOLDOWN", rem)
     try:
         payload = None
         for _w_try in range(2):
@@ -1369,6 +1407,20 @@ async def get_weather(
                     response.raise_for_status()
                     payload = response.json()
                     break
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code == 429:
+                    ra_hdr = exc.response.headers.get('Retry-After', '').strip()
+                    try:
+                        ra = max(60, min(600, int(float(ra_hdr))))
+                    except ValueError:
+                        ra = 180
+                    _WEATHER_LIMITED_UNTIL[coord_key] = _w_time.time() + ra
+                    _WEATHER_GLOBAL_LIMITED_UNTIL = max(_WEATHER_GLOBAL_LIMITED_UNTIL, _w_time.time() + ra)
+                    print(f'[weather] 429 cooldown {ra}s for {location} {coord_key}')
+                    raise
+                if _w_try == 1:
+                    raise
+                await asyncio.sleep(0.5)
             except httpx.HTTPError:
                 if _w_try == 1:
                     raise
@@ -1398,49 +1450,11 @@ async def get_weather(
         _WEATHER_CACHE[_w_key] = (_w_time.time(), _w_out)
         return _w_out
     except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError) as exc:
-        print(f"[weather] fallback triggered for {location} {selected} {hour}: {type(exc).__name__}: {exc}")
-        if _w_hit and isinstance(_w_hit[1], dict):
-            stale = dict(_w_hit[1])
-            stale["cached"] = True
-            stale["stale"] = True
-            return stale
-        for (k_loc, k_date, k_hour), (_, cached_out) in reversed(list(_WEATHER_CACHE.items())):
-            if k_loc == location and k_date == selected.isoformat() and isinstance(cached_out, dict):
-                stale = dict(cached_out)
-                stale["hour"] = hour
-                stale["cached"] = True
-                stale["stale"] = True
-                stale["warning"] = f"使用同日快取備援（原時段 {k_hour:02d}:00）"
-                return stale
-        return {
-            "location": location, "date": selected.isoformat(), "hour": hour,
-            "temperature": None, "rain_prob": None, "condition": "unknown",
-            "available": False, "source": "Open-Meteo",
-            "error_type": type(exc).__name__,
-            "message": "暫時無法取得所選時間的天氣預報，請稍後再試。",
-        }
-    print(f"[weather] fallback triggered for {location} {selected} {hour}: {type(exc).__name__}: {exc}")
-    if _w_hit and isinstance(_w_hit[1], dict):
-        stale = dict(_w_hit[1])
-        stale["cached"] = True
-        stale["stale"] = True
-        return stale
-    for (k_loc, k_date, k_hour), (_, cached_out) in reversed(list(_WEATHER_CACHE.items())):
-        if k_loc == location and k_date == selected.isoformat() and isinstance(cached_out, dict):
-            stale = dict(cached_out)
-            stale["hour"] = hour
-            stale["cached"] = True
-            stale["stale"] = True
-            stale["warning"] = f"使用同日快取備援（原時段 {k_hour:02d}:00）"
-            return stale
-    return {
-        "location": location, "date": selected.isoformat(), "hour": hour,
-        "temperature": None, "rain_prob": None, "condition": "unknown",
-        "available": False, "source": "Open-Meteo",
-        "error_type": type(exc).__name__,
-        "message": "暫時無法取得所選時間的天氣預報，請稍後再試。",
-    }
-
+        status_code = getattr(getattr(exc, 'response', None), 'status_code', None)
+        rem = max(0, int(max(_WEATHER_GLOBAL_LIMITED_UNTIL, _WEATHER_LIMITED_UNTIL.get(coord_key, 0.0)) - _w_time.time()))
+        reason = f'HTTPStatusError_{status_code}' if status_code else type(exc).__name__
+        print(f'[weather] fallback {location} {selected} {hour}: {reason}: {exc}')
+        return _weather_cache_fallback(location, selected.isoformat(), hour, lat, lon, reason, rem)
 
 @app.get('/transport/stations')
 def transport_stations(kind: str = 'mrt', location: str = '台北車站', radius_km: float = Query(default=2.0, ge=0.1, le=20), limit: int = Query(default=20, ge=1, le=100)):
