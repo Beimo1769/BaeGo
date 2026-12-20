@@ -1,8 +1,7 @@
-import json
+﻿import json
 import os
 import urllib.parse
 import urllib.request
-
 
 def fetch_cwa_weather(lat: float, lon: float, location: str, date_str: str, hour: int):
     api_key = (os.getenv("CWA_API_KEY") or "").strip()
