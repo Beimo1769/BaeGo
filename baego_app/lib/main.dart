@@ -824,9 +824,11 @@ class _PlanningPageState extends State<PlanningPage> {
           isRainy = wData['condition'] == 'rainy' ||
               ((wData['rain_prob'] is num) && (wData['rain_prob'] as num) >= 50);
           if (mounted) {
+            final tempVal = wData['temperature'];
+            final rainVal = wData['rain_prob'];
             setState(() {
-              _tempText = '${wData['temperature']}°';
-              _rainText = '${wData['rain_prob']}%';
+              _tempText = tempVal == null ? '--°' : '$tempVal°';
+              _rainText = rainVal == null ? '--%' : '$rainVal%';
               _condition = (wData['condition'] ?? 'unknown').toString();
               _weatherDone = true;
             });
@@ -1351,23 +1353,6 @@ class _ResultPageState extends State<ResultPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Keep notices accessible but avoid covering the entire screen.
-                  if (warning != null && warning.isNotEmpty) ...[
-                    Card(
-                      color: const Color(0xFFFFF7E2),
-                      child: ExpansionTile(
-                        initiallyExpanded: false,
-                        leading: const Icon(Icons.info_outline_rounded, color: Color(0xFFAC741D)),
-                        title: const Text('行程提醒與資料來源', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                        subtitle: Text('${warning.split('；').where((v) => v.trim().isNotEmpty).length} 則提醒，點擊查看', style: const TextStyle(fontSize: 11)),
-                        children: [Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                          child: _buildWarningBanner(warning),
-                        )],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
 
                   // 1. 頂部摘要標籤列
                   Wrap(
@@ -1855,7 +1840,7 @@ class _ResultPageState extends State<ResultPage> {
               Icon(Icons.receipt_long_rounded, size: 18, color: pinkColor),
               SizedBox(width: 6),
               Text(
-                '預算明細（雙人）',
+                '預算明細',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: navyColor),
               ),
             ],
