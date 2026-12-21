@@ -325,13 +325,29 @@ class _SmartPlannerPageState extends State<_SmartPlannerPage> {
         const SizedBox(height: 12),
         const Text('旅行模式', style: TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, label: Text('單日遊玩'), icon: Icon(Icons.today_outlined)),
-            ButtonSegment(value: true, label: Text('多日旅遊'), icon: Icon(Icons.date_range_outlined)),
+        Row(
+          children: [
+            Expanded(
+              child: ChoiceChip(
+                label: const Center(
+                  child: Text('????', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                ),
+                selected: !_multiDay,
+                onSelected: (_) => setState(() => _multiDay = false),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ChoiceChip(
+                label: const Center(
+                  child: Text('????', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                ),
+                selected: _multiDay,
+                onSelected: (_) => setState(() => _multiDay = true),
+              ),
+            ),
           ],
-          selected: {_multiDay},
-          onSelectionChanged: (value) => setState(() => _multiDay = value.first),
+        )=> setState(() => _multiDay = value.first),
         ),
         const SizedBox(height: 6),
         Text(_multiDay
