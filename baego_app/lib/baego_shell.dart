@@ -330,7 +330,7 @@ class _SmartPlannerPageState extends State<_SmartPlannerPage> {
             Expanded(
               child: ChoiceChip(
                 label: const Center(
-                  child: Text('????', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                  child: Text('單日', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
                 ),
                 selected: !_multiDay,
                 onSelected: (_) => setState(() => _multiDay = false),
@@ -340,7 +340,7 @@ class _SmartPlannerPageState extends State<_SmartPlannerPage> {
             Expanded(
               child: ChoiceChip(
                 label: const Center(
-                  child: Text('????', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                  child: Text('多日', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
                 ),
                 selected: _multiDay,
                 onSelected: (_) => setState(() => _multiDay = true),
@@ -362,7 +362,7 @@ class _SmartPlannerPageState extends State<_SmartPlannerPage> {
         ]),
         const SizedBox(height: 8),
         TextField(controller: _budget, keyboardType: TextInputType.number,
-          decoration: InputDecoration(prefixIcon: const Icon(Icons.account_balance_wallet_outlined), labelText: '雙人預算 NT\$',
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.account_balance_wallet_outlined), labelText: '預算 NT\$',
             filled: true, fillColor: _pale, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
       ])),
       const SizedBox(height: 22),
