@@ -1319,7 +1319,6 @@ class _ResultPageState extends State<ResultPage> {
     final String routeSummary = widget.planData['route_summary'] ?? '共 12.5 公里・約 28 分';
     final String reason = widget.planData['reason'] ?? '路線順暢、符合預算';
     final List<dynamic> stops = widget.planData['stops'] ?? [];
-    final String? warning = widget.planData['warning'] as String?;
     final bool isAi = widget.planData['source'] == 'ai';
     final Map<String, dynamic>? costBreakdown = widget.planData['cost_breakdown'] is Map
         ? Map<String, dynamic>.from(widget.planData['cost_breakdown'] as Map)
@@ -1773,40 +1772,7 @@ class _ResultPageState extends State<ResultPage> {
     return n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
   }
 
-  Widget _buildWarningBanner(String text) {
-    // 後端用「；」分隔多則提示
-    final lines = text.split('；').where((l) => l.trim().isNotEmpty).toList();
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.amber.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.amber.shade300),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline_rounded, size: 18, color: Colors.amber.shade800),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: lines
-                  .map((l) => Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text(
-                  l,
-                  style: const TextStyle(fontSize: 12.5, color: navyColor, height: 1.4),
-                ),
-              ))
-                  .toList(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  
 
   Widget _buildCostCard(Map<String, dynamic> cb) {
     final int stopsCost = (cb['stops'] as num?)?.toInt() ?? 0;
