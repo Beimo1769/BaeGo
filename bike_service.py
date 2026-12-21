@@ -130,6 +130,11 @@ async def _fetch_taipei_live() -> list[dict[str, Any]]:
     return live
 
 
+from tdx_cache import tdx_cache
+
+async def _fetch_tdx_city_live_cached(city: str):
+        return await tdx_cache.get_or_fetch(endpoint=f'bike_city_{city.lower()}', params={'city': city}, fetcher=lambda c=city: _fetch_tdx_city_live(c), ttl_seconds=1800)
+
 async def _fetch_tdx_city_live(city: str) -> list[dict[str, Any]]:
     async with httpx.AsyncClient(timeout=15) as client:
         token = await _get_tdx_token(client)
