@@ -347,7 +347,6 @@ class _SmartPlannerPageState extends State<_SmartPlannerPage> {
               ),
             ),
           ],
-        )=> setState(() => _multiDay = value.first),
         ),
         const SizedBox(height: 6),
         Text(_multiDay
